@@ -150,11 +150,11 @@ document.querySelectorAll('#morepanel [data-tf]').forEach(b=>b.onclick=()=>{type
 document.querySelectorAll('#morepanel [data-tm]').forEach(b=>b.onclick=()=>{timeFilter=parseInt(b.dataset.tm,10)||0;document.querySelectorAll('#morepanel [data-tm]').forEach(x=>x.classList.toggle('active',x===b));back();expand(true);});
 $('hideunnamed').onchange=e=>{hideUnnamed=e.target.checked;back();expand(true);};
 $('panchbtn').onclick=panchView;
-function setLangMenu(on){const m=$('langmenu'),s=$('langscrim');m.hidden=!on;$('langbtn').setAttribute('aria-expanded',String(on));if(s)s.hidden=!(on&&innerWidth<760);}
+function setLangMenu(on){const m=$('langmenu'),s=$('langscrim');const mob=innerWidth<760;if(on&&mob&&m.parentElement!==document.body)document.body.appendChild(m);if(s&&s.parentElement!==document.body)document.body.appendChild(s);m.hidden=!on;$('langbtn').setAttribute('aria-expanded',String(on));if(s)s.hidden=!(on&&mob);}
 $('langbtn').onclick=e=>{e.stopPropagation();setLangMenu($('langmenu').hidden);};
 document.querySelectorAll('#langmenu [data-lang]').forEach(b=>b.onclick=()=>{setLang(b.dataset.lang);setLangMenu(false);});
 $('langscrim').onclick=()=>setLangMenu(false);
-document.addEventListener('click',e=>{const m=$('langmenu');if(!m.hidden&&!e.target.closest('.lang')){setLangMenu(false);}});
+document.addEventListener('click',e=>{const m=$('langmenu');if(!m.hidden&&!e.target.closest('.lang')&&!e.target.closest('.langmenu')){setLangMenu(false);}});
 document.querySelectorAll('#langpick [data-lang]').forEach(b=>b.onclick=()=>{setLang(b.dataset.lang);$('langpick').hidden=true;try{if(!localStorage.getItem('kashi-guide-seen'))$('welcome').hidden=false;}catch(e){}});
 function dismissGuide(){$('welcome').hidden=true;try{localStorage.setItem('kashi-guide-seen','1')}catch(e){}}
 $('guidebtn').onclick=()=>{$('welcome').hidden=false;};$('dismissguide').onclick=dismissGuide;$('beginguide').onclick=dismissGuide;
