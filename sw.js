@@ -3,7 +3,7 @@
    shows the map frame, the place data and the route stop list.
    Map tiles and place photos are cached only as the visitor actually views them.
    Live routes (OSRM) and live weather are never cached: they need a connection. */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const SHELL = 'kashi-shell-' + VERSION;
 const RUNTIME = 'kashi-runtime-' + VERSION;
 const SHELL_FILES = [
