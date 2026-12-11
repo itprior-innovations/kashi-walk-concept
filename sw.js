@@ -3,7 +3,7 @@
    shows the map frame, the place data and the route stop list.
    Map tiles and place photos are cached only as the visitor actually views them.
    Live routes (OSRM) and live weather are never cached: they need a connection. */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = 'kashi-shell-' + VERSION;
 const RUNTIME = 'kashi-runtime-' + VERSION;
 const SHELL_FILES = [
@@ -62,26 +62,34 @@ async function cacheFirst(request, cacheName, max) {
   return res;
 }
 
-async function staleWhileRevalidate(request) {
-  const c = await caches.open(SHELL);
-  const hit = await c.match(request);
-  const net = fetch(request).then(res => {
-    if (res && res.ok) c.put(request, res.clone());
+/* Network first, cache as the offline fallback. A shared link must open the
+   build that is live now, not the one this device happened to cache last time:
+   the old stale-while-revalidate path meant a returning visitor saw yesterday's
+   page and had to reload. Online, the network always wins; offline, the cache
+   answers. */
+async function networkFirst(request, cacheName) {
+  const c = await caches.open(cacheName || SHELL);
+  try {
+    const res = await fetch(request, {cache: 'no-store'});
+    if (res && (res.ok || res.type === 'opaque')) c.put(request, res.clone());
     return res;
-  }).catch(() => null);
-  return hit || net || fetch(request);
+  } catch (e) {
+    const hit = await c.match(request);
+    if (hit) return hit;
+    throw e;
+  }
 }
 
 async function networkFirstNavigation(request) {
-  const c = await caches.open(SHELL);
   try {
-    const res = await Promise.race([
-      fetch(request),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('slow')), 3500))
-    ]);
-    if (res && res.ok) c.put('./index.html', res.clone());
+    const res = await networkFirst(request, SHELL);
+    if (res && res.ok) {
+      const c = await caches.open(SHELL);
+      c.put('./index.html', res.clone());
+    }
     return res;
   } catch (e) {
+    const c = await caches.open(SHELL);
     return (await c.match('./index.html')) || (await c.match('./')) || Response.error();
   }
 }
@@ -95,7 +103,7 @@ self.addEventListener('fetch', e => {
 
   if (url.origin === self.location.origin) {
     if (url.pathname.endsWith('/sw.js')) return;
-    e.respondWith(staleWhileRevalidate(req));
+    e.respondWith(networkFirst(req, SHELL));
     return;
   }
 

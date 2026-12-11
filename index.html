@@ -117,32 +117,20 @@ h1,.welcome h2,.dialog h2,.langcard h2{font-family:'Rozha One',Georgia,serif;fon
 .turnmk.pulse{animation:mkpulse .9s ease-out 1}
 body.routing .leaflet-marker-icon.cluster,body.routing .leaflet-marker-icon.marker:not(.startmarker){opacity:.3!important}
 </style><script>
+/* Geolocation: ask once with high accuracy, then retry once at low accuracy if
+   the fix fails or is slow. No on-screen debug output. */
 (function(){
-var V='v6-'+'geo-debug';window.KASHI_V=V;
-var ua=navigator.userAgent||'';
-var inapp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger|; wv\)|GSA\/|Snapchat|Telegram/i.test(ua);
-var st={perm:'?',last:'none',n:0};
-function bar(){var d=document.getElementById('geodbg');if(!d){d=document.createElement('div');d.id='geodbg';d.style.cssText='position:fixed;left:6px;right:6px;bottom:6px;z-index:99999;background:rgba(20,30,40,.92);color:#fff;font:12px/1.4 monospace;padding:8px 10px;border-radius:10px;';document.body.appendChild(d);}
-d.innerHTML='Location debug '+V+'<br>https:'+(window.isSecureContext?'yes':'NO')+' | permission:'+st.perm+' | in-app browser:'+(inapp?'YES (open in Chrome)':'no')+(window.top!==window.self?' | IFRAME':'')+'<br>last: '+st.last+' (tries '+st.n+')<br><button id="geodbgspot" style="margin-top:4px;min-height:40px;padding:6px 12px;border-radius:8px;border:0;background:#e0a040;font-weight:700">Set my spot by tapping the map</button> <button id="geodbgx" style="min-height:40px;padding:6px 12px;border-radius:8px;border:0;background:#fff;color:#111;font-weight:700">Hide</button>';
-document.getElementById('geodbgx').onclick=function(){d.remove();};
-document.getElementById('geodbgspot').onclick=function(){d.remove();window.kashiManualSpot();};}
-function perm(){try{if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(function(r){st.perm=r.state;if(document.getElementById('geodbg'))bar();}).catch(function(e){st.perm='n/a';});else st.perm='n/a';}catch(e){st.perm='n/a';}}
-perm();
 if(!navigator.geolocation)return;
-var g=navigator.geolocation,gp=g.getCurrentPosition.bind(g),wp=g.watchPosition.bind(g);
+var g=navigator.geolocation,gp=g.getCurrentPosition.bind(g);
 g.getCurrentPosition=function(ok,err,o){
- st.n++;st.last='asking...';perm();bar();
- var done=false,t0=Date.now();
- var kill=setTimeout(function(){if(done)return;done=true;st.last='NO ANSWER after 20s (prompt never answered; check phone Location + browser permission)';bar();err&&err({code:3,message:'no answer'});},20000);
- function fin(p){if(done)return;done=true;clearTimeout(kill);st.last='OK acc '+Math.round(p.coords.accuracy)+'m in '+(Date.now()-t0)+'ms';perm();bar();ok&&ok(p);}
- function fail(e,second){if(done)return;
-  if(!second&&e&&(e.code===2||e.code===3)){st.last='retry low accuracy (code '+e.code+')';bar();gp(fin,function(e2){fail(e2,true);},{enableHighAccuracy:false,timeout:10000,maximumAge:600000});return;}
-  done=true;clearTimeout(kill);st.last='ERROR code '+(e&&e.code)+' '+((e&&e.message)||'')+' ('+(e&&e.code===1?'permission denied':e&&e.code===2?'position unavailable':'timeout')+')';perm();bar();err&&err(e);}
+ var done=false;
+ var kill=setTimeout(function(){if(done)return;done=true;err&&err({code:3,message:'no answer'});},20000);
+ function fin(p){if(done)return;done=true;clearTimeout(kill);ok&&ok(p);}
+ function fail(e,second){
+  if(!second&&e&&(e.code===2||e.code===3)){gp(fin,function(e2){fail(e2,true);},{enableHighAccuracy:false,timeout:10000,maximumAge:600000});return;}
+  done=true;clearTimeout(kill);err&&err(e);}
  gp(fin,function(e){fail(e,false);},{enableHighAccuracy:true,timeout:8000,maximumAge:0});
 };
-g.watchPosition=function(ok,err,o){st.n++;st.last='watching...';bar();return wp(function(p){st.last='watch OK acc '+Math.round(p.coords.accuracy)+'m';if(document.getElementById('geodbg'))bar();ok&&ok(p);},function(e){st.last='watch ERROR code '+(e&&e.code);bar();err&&err(e);},o);};
-window.kashiManualSpot=function(){var m=window.__kmap;if(!m){alert('Map not ready');return;}var b=document.createElement('div');b.id='spotmsg';b.style.cssText='position:fixed;left:10px;right:10px;top:70px;z-index:99999;background:#a5432a;color:#fff;padding:12px;border-radius:12px;font:600 15px sans-serif';b.textContent='Tap the map where you are standing';document.body.appendChild(b);
- m.once('click',function(e){b.remove();if(window.__kspot)m.removeLayer(window.__kspot);window.__kspot=L.circleMarker(e.latlng,{radius:9,color:'#fff',weight:3,fillColor:'#275ba3',fillOpacity:1}).addTo(m).bindTooltip('You (set by hand)',{permanent:true,direction:'top'});});};
 })();
 </script>
 <style id="phoneux">
